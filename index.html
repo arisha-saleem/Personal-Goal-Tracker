@@ -38,7 +38,7 @@ input:focus{border-color:#F59E0B}
 </style>
 </head>
 <body>
-<header><h1>🎯 Personal <span>Goal Tracker</span></h1><button id="logoutBtn" class="hidden">Logout</button></header>
+<header><h1>🎯 Personal <span>Goal Tracker</span></h1><div id="userProfile" class="hidden"><span id="userAvatar">A</span><span id="userName"></span></div><button id="logoutBtn" class="hidden">Logout</button></header>
 
 <div class="container">
 <!-- AUTH -->
@@ -46,7 +46,7 @@ input:focus{border-color:#F59E0B}
 <h2 id="authTitle">Welcome Back 👋</h2>
 <p class="sub">Login to track your goals beautifully.</p>
 <input id="email" type="email" placeholder="Email Address">
-<input id="password" type="password" placeholder="Password">
+<div style="position: relative"><input id="password" type="password" placeholder="Password"><button type="button" id="eyeBtn" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);border:none;background:none;cursor:pointer;font-size:18px">👁️</button></div>
 <button id="authBtn" class="btn">Login</button>
 <p class="link" id="forgotBtn">Forgot Password?</p>
 <p class="link" id="toggleAuth">Don't have an account? Create Account</p>
