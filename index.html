@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personal Goal Tracker</title>
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+body{margin:0;background:#FFF7ED;min-height:100vh}
+header{background:#111827;color:white;padding:18px 28px;display:flex;justify-content:space-between;align-items:center}
+header h1{margin:0;font-size:22px}
+header h1 span{color:#F59E0B}
+header button{background:#F59E0B;border:none;padding:9px 16px;border-radius:20px;font-weight:700;cursor:pointer}
+.container{max-width:900px;margin:28px auto;padding:0 16px}
+.card{background:white;border-radius:16px;padding:22px;box-shadow:0 8px 25px rgba(0,0,0,0.07);margin-bottom:20px}
+h2{margin:0 0 6px 0}
+p.sub{color:#6B7280;margin:0 0 16px 0}
+input,select,textarea{width:100%;padding:12px;border:1px solid #E5E7EB;border-radius:10px;margin-bottom:12px;font-size:15px;outline:none}
+input:focus{border-color:#F59E0B}
+.btn{width:100%;background:#111827;color:white;border:none;padding:13px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer}
+.btn-yellow{background:#F59E0B;color:#111827}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.goal{border:1px solid #F3F4F6;border-left:5px solid #F59E0B;border-radius:12px;padding:16px;margin-bottom:14px;background:#FFFBEB}
+.goal.overdue{border-left:5px solid red;background:#FEF2F2}
+.goal h3{margin:0}
+.badge{display:inline-block;background:#FEF3C7;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700;margin:8px 0}
+.small{color:#6B7280;font-size:13px}
+.actions{margin-top:12px;display:flex;gap:8px}
+.actions button{flex:1;padding:9px;border:none;border-radius:8px;cursor:pointer;font-weight:600}
+.complete{background:#D1FAE5}
+.edit{background:#DBEAFE}
+.delete{background:#FEE2E2}
+.hidden{display:none}
+.link{color:#F59E0B;cursor:pointer;font-weight:700;text-align:center;margin-top:12px}
+.progress{height:8px;background:#E5E7EB;border-radius:10px;overflow:hidden;margin-top:10px}
+.progress div{height:100%;background:#F59E0B}
+@media(max-width:600px){.row{grid-template-columns:1fr} header{flex-direction:column;gap:10px}}
+</style>
+</head>
+<body>
+<header><h1>🎯 Personal <span>Goal Tracker</span></h1><button id="logoutBtn" class="hidden">Logout</button></header>
+
+<div class="container">
+<!-- AUTH -->
+<div id="authBox" class="card">
+<h2 id="authTitle">Welcome Back 👋</h2>
+<p class="sub">Login to track your goals beautifully.</p>
+<input id="email" type="email" placeholder="Email Address">
+<input id="password" type="password" placeholder="Password">
+<button id="authBtn" class="btn">Login</button>
+<p class="link" id="forgotBtn">Forgot Password?</p>
+<p class="link" id="toggleAuth">Don't have an account? Create Account</p>
+<p id="authMsg" class="small"></p>
+</div>
+
+<!-- APP -->
+<div id="appBox" class="hidden">
+<div class="card">
+<h2>Add New Goal ✨</h2>
+<p class="sub">Set a goal, stay focused, achieve it.</p>
+<input id="title" placeholder="Goal Title - e.g. Learn English">
+<textarea id="desc" placeholder="Goal Description..."></textarea>
+<textarea id="milestone" placeholder="Milestone - e.g. Step 1: Learn 10 words"></textarea>
+<div class="row">
+<select id="category"><option>Personal</option><option>Study</option><option>Health</option><option>Career</option><option>Money</option></select>
+<input id="deadline" type="date">
+</div>
+<div class="row">
+<select id="status"><option>Pending</option><option>In Progress</option><option>Completed</option></select>
+<input id="progress" type="number" placeholder="Progress % 0-100" min="0" max="100">
+</div>
+<button id="saveBtn" class="btn btn-yellow">+ Add Goal</button>
+</div>
+
+<div class="card">
+<h2>My Goals 📋</h2>
+<p class="sub" id="countText">No goals yet.</p>
+<div id="goalsList"></div>
+</div>
+</div>
+</div>
+
+<script type="importmap">
+{"imports":{"firebase/app":"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js","firebase/auth":"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js","firebase/firestore":"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"}}
+</script>
+
+<script type="module">
+import { initializeApp } from "firebase/app";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,onAuthStateChanged } from "firebase/auth";
+import { getFirestore, collection, addDoc, onSnapshot, query, where, orderBy, doc, updateDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDDMAEJRjRMj1Z6YPRsSMktIQMqckkG-Rg",
+  authDomain: "personal-goal-tracker-6882e.firebaseapp.com",
+  projectId: "personal-goal-tracker-6882e",
+  storageBucket: "personal-goal-tracker-6882e.firebasestorage.app",
+  messagingSenderId: "389978579341",
+  appId: "1:389978579341:web:c37c03901fc4a197621dc4",
+  measurementId: "G-HG9B853R1Z"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let isLogin = true, editId = null, currentUser = null;
+const authBox=document.getElementById('authBox'), appBox=document.getElementById('appBox'), logoutBtn=document.getElementById('logoutBtn');
+
+document.getElementById('toggleAuth').onclick=()=>{
+  isLogin=!isLogin;
+  document.getElementById('authTitle').innerText = isLogin ? "Welcome Back 👋" : "Create Account 🌟";
+  document.getElementById('authBtn').innerText = isLogin ? "Login" : "Sign Up";
+  document.getElementById('toggleAuth').innerText = isLogin ? "Don't have an account? Create Account" : "Already have an account? Login";
+};
+document.getElementById('authBtn').onclick=async()=>{
+  const email=document.getElementById('email').value, pass=document.getElementById('password').value;
+  try{
+    if(isLogin) await signInWithEmailAndPassword(auth,email,pass);
+    else await createUserWithEmailAndPassword(auth,email,pass);
+  }catch(e){ document.getElementById('authMsg').innerText = e.message; }
+};
+document.getElementById('forgotBtn').onclick = async () => {
+  const email = document.getElementById('email').value;
+  if(!email) return alert("Pehle apna email likhein!");
+  try {
+    await sendPasswordResetEmail(auth, email);
+    alert("Password reset link aap ke email par bhej diya gaya hai!");
+  } catch(e) { alert(e.message); }
+};
+logoutBtn.onclick=()=>signOut(auth);
+onAuthStateChanged(auth,user=>{
+  currentUser=user;
+  if(user){ authBox.classList.add('hidden'); appBox.classList.remove('hidden'); logoutBtn.classList.remove('hidden'); loadGoals(); }
+  else{ authBox.classList.remove('hidden'); appBox.classList.add('hidden'); logoutBtn.classList.add('hidden'); }
+});
+document.getElementById('saveBtn').onclick=async()=>{
+  const title=document.getElementById('title').value.trim();
+  if(!title) return alert("Please enter goal title");
+  const data={ title, desc:document.getElementById('desc').value,milestone:document.getElementById('milestone').value, category:document.getElementById('category').value, deadline:document.getElementById('deadline').value, status:document.getElementById('status').value, progress:Number(document.getElementById('progress').value||0), uid:currentUser.uid, createdAt:serverTimestamp() };
+  try{
+    if(editId){ await updateDoc(doc(db,"goals",editId), data); editId=null; document.getElementById('saveBtn').innerText="+ Add Goal"; }
+    else await addDoc(collection(db,"goals"), data);
+    document.getElementById('title').value=""; document.getElementById('desc').value=""; document.getElementById('progress').value="";
+  }catch(e){ alert(e.message); }
+};
+function loadGoals(){
+  const q=query(collection(db,"goals"), where("uid","==",currentUser.uid))
+  onSnapshot(q,snap=>{
+    const list=document.getElementById('goalsList'); list.innerHTML="";
+    document.getElementById('countText').innerText = `You have ${snap.size} goals. Keep going!`;
+    if(snap.empty) list.innerHTML="<p class='small'>No goals yet. Add your first goal above.</p>";
+    snap.forEach(d=>{
+      const g=d.data();
+      const today=new Date(); today.setHours(0,0,0,0);
+      const dead=g.deadline ? new Date(g.deadline+"T00:00:00") : null;
+      const isOverdue = dead && dead < today && g.status!=='Completed';
+      const isSoon = dead && !isOverdue && g.status!=='Completed' && (dead - today) <= 2*24*60*60*1000 && (dead - today) >= 0;
+      const div=document.createElement('div'); div.className= isOverdue ? 'goal overdue' : 'goal';
+      div.innerHTML=`<h3>${g.title} ${g.status==='Completed'?'✅':''}</h3>${isOverdue ? '<p style="color:red;font-weight:700;margin:8px 0 0 0;">⚠️ This goal is OVERDUE! But you can still complete it.</p>' : isSoon ? '<p style="color:#D97706;font-weight:700;margin:8px 0 0 0;">⏰ Reminder: This goal is going to be overdue!</p>' : ''}<span class="badge">${g.category} • ${g.status} ${isOverdue ? '• OVERDUE' : ''}</span><p class="small">${g.desc||''}<br>🎯 Milestone: ${g.milestone||''}<br>📅 Deadline: ${g.deadline||'Not set'} • Progress: ${g.progress||0}%</p><div class="progress"><div style="width:${g.progress||0}%"></div></div><div class="actions"><button class="complete" onclick="window.completeGoal('${d.id}')">Complete</button><button class="edit" onclick="window.editGoal('${d.id}','${g.title}','${g.desc||''}','${g.category}','${g.deadline||''}','${g.status}','${g.progress||0}')">Edit</button><button class="delete" onclick="window.deleteGoal('${d.id}')">Delete</button></div>`;
+      list.appendChild(div);
+    });
+  });
+}
+window.completeGoal=async(id)=>{ await updateDoc(doc(db,"goals",id),{status:"Completed",progress:100}); };
+window.deleteGoal=async(id)=>{ if(confirm("Delete this goal?")) await deleteDoc(doc(db,"goals",id)); };
+window.editGoal=(id,title,desc,cat,dead,status,prog)=>{
+  editId=id; document.getElementById('title').value=title; document.getElementById('desc').value=desc; document.getElementById('category').value=cat; document.getElementById('deadline').value=dead; document.getElementById('status').value=status; document.getElementById('progress').value=prog;
+  document.getElementById('saveBtn').innerText="Update Goal"; window.scrollTo({top:0,behavior:'smooth'});
+};
+</script>
+</body>
+</html>
