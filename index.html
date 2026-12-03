@@ -208,9 +208,9 @@ onAuthStateChanged(auth, async (user) => {
         const g = d.data();
       let due = null; if (g.deadline) { let parts = g.deadline.split('-'); due = new Date(parts[0], parts[1]-1, parts[2]); }
         const today = new Date(); today.setHours(0,0,0,0);
-        const isOverdue = due && due < today && g.status !== 'completed' && g.progress != 100;
+        const isOverdue = due && due < today && g.status !== 'Completed' && g.progress != 100;
         const overdueDays = isOverdue ? Math.ceil((today - due)/(1000*60*60*24)) : 0;
-        list.innerHTML += `<div class="goal" style="${isOverdue ? 'border:2px solid red; background:#fff0f0;' : ''}">${isOverdue ? `<span style="background:red;color:white;padding:3px 8px;border-radius:10px;font-size:12px;">OVERDUE - ${overdueDays} days late</span><br>` : ''}<b>${g.title}</b><p>${g.desc||''}</p><p>${g.category} | ${g.status} | ${g.progress}% ${g.progress==100 ? ' 🏆' : ''}</p><p>🎯Milestone: ${g.milestone||''}</p><button onclick="window.editGoal('${d.id}','${g.title}','${g.desc||''}','${g.category}','${g.deadline||''}','${g.status}','${g.progress||0}','${g.milestone||''}')">Edit</button> <button onclick="window.toggleComplete('${d.id}','${g.status}')">Complete</button> <button onclick="window.delGoal('${d.id}')">Delete</button></div>`;
+        list.innerHTML += `<div class="goal" style="${isOverdue ? 'border:2px solid red; background:#fff0f0;' : ''}">${isOverdue ? `<span style="background:red;color:white;padding:3px 8px;border-radius:10px;font-size:12px;">OVERDUE - ${overdueDays} days late</span><br>` : ''}<b>${g.title}</b><p>${g.desc||''}</p><p>${g.category} | ${g.status} | ${g.progress}%| Due: ${g.deadline||''} ${g.progress==100 ? ' 🏆' : ''}</p><p>🎯Milestone: ${g.milestone||''}</p><button onclick="window.editGoal('${d.id}','${g.title}','${g.desc||''}','${g.category}','${g.deadline||''}','${g.status}','${g.progress||0}','${g.milestone||''}')">Edit</button> <button onclick="window.toggleComplete('${d.id}','${g.status}')">Complete</button> <button onclick="window.delGoal('${d.id}')">Delete</button></div>`;
       });
     });
   } else {
